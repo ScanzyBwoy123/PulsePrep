@@ -837,10 +837,9 @@ async function showReview(id) {
                     optionLetter === question.your_answer;
 
                 const classes = [
-                    isCorrect ? "correct" : "",
-                    isStudentAnswer ? "wrong" : ""
-                ].filter(Boolean).join(" ");
-
+    isCorrect ? "correct" : "",
+    isStudentAnswer && !isCorrect ? "wrong" : ""
+].filter(Boolean).join(" ");
                 let labels = "";
 
                 if (isStudentAnswer) {
