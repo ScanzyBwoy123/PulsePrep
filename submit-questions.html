@@ -15,6 +15,7 @@
   >
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <link
     rel="stylesheet"
@@ -828,8 +829,20 @@
   - Restores information/file after Android reload
   - Sends the same payload expected by:
   "https://eskwphjtiogguhvtktmh.supabase.co/functions/v1/submit-questions"
+  (authenticated PulsePrep student session required)
 */
 
+
+const PULSEPREP_SUBMIT_SUPABASE_URL =
+  "https://eskwphjtiogguhvtktmh.supabase.co";
+const PULSEPREP_SUBMIT_PUBLISHABLE_KEY =
+  "sb_publishable_o-Dr554qwhmu4SNpZL5dxQ__cP7MB9p";
+
+const pulseprepSubmitClient =
+  window.supabase.createClient(
+    PULSEPREP_SUBMIT_SUPABASE_URL,
+    PULSEPREP_SUBMIT_PUBLISHABLE_KEY
+  );
 
 const form = document.getElementById("submissionForm");
 const submitButton = document.getElementById("submitButton");
@@ -1755,18 +1768,30 @@ form.addEventListener(
 
 
       /*
-        Send to the existing Netlify Function.
+        Submit through the protected Supabase Edge Function.
+        Submissions are free, but a PulsePrep account is required.
       */
+
+      const { data: sessionData, error: sessionError } =
+        await pulseprepSubmitClient.auth.getSession();
+
+      if (sessionError || !sessionData?.session?.access_token) {
+        throw new Error(
+          "Please log in to your PulsePrep account before submitting past questions."
+        );
+      }
 
       const response =
         await fetch(
-          "/.netlify/functions/submit-questions",
+          PULSEPREP_SUBMIT_SUPABASE_URL + "/functions/v1/submit-questions",
           {
             method: "POST",
 
             headers: {
-              "Content-Type":
-                "application/json"
+              "Content-Type": "application/json",
+              "apikey": PULSEPREP_SUBMIT_PUBLISHABLE_KEY,
+              "Authorization":
+                "Bearer " + sessionData.session.access_token
             },
 
             body:
