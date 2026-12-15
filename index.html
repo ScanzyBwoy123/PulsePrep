@@ -2430,6 +2430,43 @@ status.classList.remove("hidden");
   only after premium access has been verified.
 */
 
+async function fetchPulsePrepPremiumQuestions() {
+  if (!window.pulseprepSupabase) {
+    throw new Error("PulsePrep is still loading. Please try again.");
+  }
+
+  const { data: sessionData, error: sessionError } =
+    await window.pulseprepSupabase.auth.getSession();
+
+  if (sessionError || !sessionData?.session) {
+    throw new Error("Please log in to access Exam Mode.");
+  }
+
+  const { data, error } =
+    await window.pulseprepSupabase.functions.invoke(
+      "get-questions",
+      { method: "GET" }
+    );
+
+  if (error) {
+    let message = error.message || "Unable to load questions.";
+    try {
+      const response = error.context;
+      if (response && typeof response.json === "function") {
+        const details = await response.json();
+        if (details?.error) message = details.error;
+      }
+    } catch (_) {}
+    throw new Error(message);
+  }
+
+  if (!data?.questions || !Array.isArray(data.questions)) {
+    throw new Error(data?.error || "No questions are currently available.");
+  }
+
+  return data.questions;
+}
+
 async function loadQuestion() {
 
   const questionText =
@@ -2440,17 +2477,8 @@ async function loadQuestion() {
 
   try {
 
-    const response = await fetch(
-      "/.netlify/functions/get-questions"
-    );
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.error || "Premium access required."
-      );
-    }
+    const questions = await fetchPulsePrepPremiumQuestions();
+    const data = { questions };
 
     if (!data.questions || !data.questions.length) {
       throw new Error(
@@ -2582,16 +2610,8 @@ let examModeType = "";
 
 async function getExamQuestions(amount) {
 
-  const response = await fetch( "/.netlify/functions/get-questions"
-                              );
-
-  const data = await response.json();
-
-  if (!response.ok || !data.questions) {
-    throw new Error(
-      data.error || "Unable to load exam questions."
-    );
-  }
+  const questions = await fetchPulsePrepPremiumQuestions();
+  const data = { questions };
 
   if (data.questions.length < amount) {
     throw new Error(
