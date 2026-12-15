@@ -71,7 +71,7 @@ exports.handler = async (event) => {
           amount: Math.round(amount * 100),
           currency: "GHS",
           reference,
-          callback_url: "https://palseprep1.netlify.app/",
+          callback_url: "https://scanzybwoy123.github.io/PulsePrep/",
           metadata: {
             plan
           }
